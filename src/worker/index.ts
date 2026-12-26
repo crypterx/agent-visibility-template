@@ -27,6 +27,7 @@ import {
 	renderResourceJsonLd,
 	renderResourceMd,
 	renderRobotsTxt,
+	renderSitemapXml,
 	renderWebsiteJsonLd,
 } from "../enrichment/surfaces";
 import {
@@ -88,6 +89,7 @@ app.use("/llms.txt", cors());
 app.use("/llms-full.txt", cors());
 app.use("/index.json", cors());
 app.use("/jsonld", cors());
+app.use("/sitemap.xml", cors());
 // NB: Hono's "*" wildcard does not match a literal ".md"/".jsonld" suffix, so
 // the per-page surfaces need the same regex matcher their routes use.
 app.use("/:file{.+\\.md}", cors());
@@ -137,6 +139,16 @@ app.get("/robots.txt", async (c) => {
 			...contentSignal(c),
 		},
 	);
+});
+
+
+app.get("/sitemap.xml", async (c) => {
+	const site = siteConfig(c.env, originOf(c.req.url));
+	const resources = await getResources(c.env);
+	return c.text(renderSitemapXml({ site, resources }), 200, {
+		"Content-Type": "application/xml; charset=utf-8",
+		...contentSignal(c),
+	});
 });
 
 app.get("/jsonld", async (c) => {
@@ -198,6 +210,7 @@ app.get("/api/site", async (c) => {
 				kind: "json",
 			},
 			{ id: "robots", label: "robots.txt", path: "/robots.txt", kind: "text" },
+			{ id: "sitemap", label: "sitemap.xml", path: "/sitemap.xml", kind: "xml" },
 			{ id: "jsonld", label: "JSON-LD", path: "/jsonld", kind: "json" },
 		],
 	});
@@ -240,7 +253,7 @@ app.post("/api/resources", async (c) => {
 	let url = `${originOf(c.req.url)}/${slug}`;
 	if (body.url) {
 		try {
-			const parsed = new URL(String(body.url));
+			const parsed = new URL(String(body.url), originOf(c.req.url));
 			if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
 				return c.json({ error: "url must be http(s)." }, 400);
 			}
@@ -255,6 +268,9 @@ app.post("/api/resources", async (c) => {
 		url,
 		title: body.title ? String(body.title).slice(0, 200) : undefined,
 		body: rawBody,
+		pageType: body.pageType,
+		product: body.product,
+		faqs: body.faqs,
 	};
 
 	try {
