@@ -10,9 +10,9 @@ import { SAMPLE_RESOURCES } from "./content";
 import type { Env, RawResource, Resource, SiteConfig } from "./types";
 
 /** KV key holding the enriched `Resource[]`. Exported so tests can seed it. */
-export const ENRICHED_KEY = "resources:enriched";
+export const ENRICHED_KEY = "resources:enriched:ergodic-v1";
 /** KV key holding the configured raw resources. */
-export const RAW_KEY = "resources:raw";
+export const RAW_KEY = "resources:raw:ergodic-v1";
 
 export function siteConfig(env: Env, origin: string): SiteConfig {
 	return {
